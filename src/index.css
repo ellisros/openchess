@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: Inter, 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --color-bg: #121214;
+  --color-panel: #1a1a1d;
+  --color-raised: #232327;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-ink: #ececee;
+  --color-muted: #8f8f99;
+  --color-accent: #d9a85a;
+  --color-accent-ink: #1a1306;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.piece-img {
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.board[data-pstyle='shadow'] .piece-img {
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.45));
+}
+.board[data-pstyle='contrast'] .piece-img[data-color='w'] {
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+}
+.board[data-pstyle='contrast'] .piece-img[data-color='b'] {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+}
+
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+.pulse {
+  animation: pulse-dot 1.1s ease-in-out infinite;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.pop-in {
+  animation: pop-in 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .pop-in {
+    animation: none;
+  }
+}
