@@ -9,8 +9,10 @@ const REASONS = {
   insufficient: 'by insufficient material',
 } as const
 
-export function resultText(outcome: Extract<Outcome, { over: true }>, player: Color) {
+/** `perspective` is the viewing player's colour, or null when two people share the screen. */
+export function resultText(outcome: Extract<Outcome, { over: true }>, perspective: Color | null, opponent: string) {
   const sub = REASONS[outcome.reason]
   if (!outcome.winner) return { title: 'Draw', sub, winner: null }
-  return { title: outcome.winner === player ? 'You won' : 'Stockfish won', sub, winner: outcome.winner }
+  const title = perspective === null ? `${outcome.winner === 'w' ? 'White' : 'Black'} won` : outcome.winner === perspective ? 'You won' : `${opponent} won`
+  return { title, sub, winner: outcome.winner }
 }

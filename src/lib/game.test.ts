@@ -1,10 +1,10 @@
-import { Chess } from 'chess.js'
+﻿import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
-import { DEMO_MOVES } from './demo'
 import { buildPosition, material, undoTarget, parseUci, type PlayedMove } from './game'
 import { sanitize, DEFAULT_SETTINGS } from './settings'
+import { DEFAULT_ELO, ELO_MAX, ELO_MIN, randomMove, strengthFor } from './strength'
 
-/** SAN → PlayedMove list, using chess.js to resolve squares. */
+/** SAN â†’ PlayedMove list, using chess.js to resolve squares. */
 function game(...san: string[]): PlayedMove[] {
   const c = new Chess()
   for (const s of san) c.move(s)
@@ -72,16 +72,6 @@ describe('buildPosition', () => {
   })
 })
 
-describe('home screen demo game', () => {
-  it('is fully legal and reaches the expected position', () => {
-    const p = buildPosition(DEMO_MOVES)
-    expect(p.history).toHaveLength(18)
-    expect(p.outcome).toEqual({ over: false })
-    expect(at(p, 'g1')?.type).toBe('k') // white castled
-    expect(at(p, 'g8')?.type).toBe('k') // black castled
-  })
-})
-
 describe('undoTarget', () => {
   it('undoes both plies on the player turn (white)', () => expect(undoTarget(4, 'w')).toBe(2))
   it('undoes only the player move while the AI is thinking (white)', () => expect(undoTarget(3, 'w')).toBe(2))
@@ -104,7 +94,25 @@ describe('parseUci / sanitize', () => {
   it('parses promotion moves', () => expect(parseUci('e7e8q')).toEqual({ from: 'e7', to: 'e8', promotion: 'q' }))
   it('falls back to defaults for junk settings', () => {
     expect(sanitize(null)).toEqual(DEFAULT_SETTINGS)
-    expect(sanitize({ level: 99, volume: 5, boardTheme: 'nope', soundOn: 'yes' })).toEqual(DEFAULT_SETTINGS)
-    expect(sanitize({ level: 6, volume: 0.2, playerColor: 'random' })).toMatchObject({ level: 6, volume: 0.2, playerColor: 'random' })
+    expect(sanitize({ level: 99, elo: 5, volume: 5, boardTheme: 'nope', soundOn: 'yes' })).toEqual(DEFAULT_SETTINGS)
+    expect(sanitize({ elo: 1850.4, volume: 0.2, playerColor: 'random' })).toMatchObject({ elo: 1850, volume: 0.2, playerColor: 'random' })
+  })
+})
+
+describe('bot strength', () => {
+  it('migrates a v0.1 level index to a rating', () => expect(sanitize({ level: 0 }).elo).toBe(400))
+  it('uses the engine limiter from 1320 up, and none at the top', () => {
+    expect(strengthFor(1500)).toMatchObject({ uciElo: 1500, blunder: 0 })
+    expect(strengthFor(ELO_MAX).uciElo).toBeNull()
+  })
+  it('weakens by random moves below the limiter floor, rising as the rating falls', () => {
+    expect(strengthFor(1320).blunder).toBe(0)
+    expect(strengthFor(ELO_MIN).blunder).toBeGreaterThan(strengthFor(800).blunder)
+    expect(strengthFor(ELO_MIN)).toMatchObject({ uciElo: null, skill: 0 })
+  })
+  it('picks a legal random move', () => {
+    const uci = randomMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')!
+    expect(() => buildPosition([parseUci(uci)])).not.toThrow()
+    expect(DEFAULT_ELO).toBeGreaterThanOrEqual(ELO_MIN)
   })
 })

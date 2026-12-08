@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LEVELS } from './levels'
+import { DEFAULT_ELO, ELO_MAX, ELO_MIN, LEGACY_LEVEL_ELO } from './strength'
 
 export const BOARD_THEMES = {
   walnut: { label: 'Walnut', light: '#e6d3ae', dark: '#a67c52' },
@@ -20,8 +20,8 @@ export type PieceStyleId = keyof typeof PIECE_STYLES
 export type ColorPreference = 'white' | 'black' | 'random'
 
 export interface Settings {
-  /** Index into LEVELS. */
-  level: number
+  /** Bot rating, ELO_MIN–ELO_MAX. */
+  elo: number
   playerColor: ColorPreference
   boardTheme: BoardThemeId
   pieceStyle: PieceStyleId
@@ -31,9 +31,9 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  level: 3,
+  elo: DEFAULT_ELO,
   playerColor: 'white',
-  boardTheme: 'walnut',
+  boardTheme: 'emerald',
   pieceStyle: 'standard',
   soundOn: true,
   volume: 0.5,
@@ -48,7 +48,7 @@ export function sanitize(raw: unknown): Settings {
   const d = DEFAULT_SETTINGS
   const pick = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback)
   return {
-    level: Number.isInteger(r.level) && (r.level as number) >= 0 && (r.level as number) < LEVELS.length ? (r.level as number) : d.level,
+    elo: typeof r.elo === 'number' && r.elo >= ELO_MIN && r.elo <= ELO_MAX ? Math.round(r.elo) : (LEGACY_LEVEL_ELO[r.level as number] ?? d.elo),
     playerColor: pick(r.playerColor, ['white', 'black', 'random'], d.playerColor),
     boardTheme: pick(r.boardTheme, Object.keys(BOARD_THEMES) as BoardThemeId[], d.boardTheme),
     pieceStyle: pick(r.pieceStyle, Object.keys(PIECE_STYLES) as PieceStyleId[], d.pieceStyle),

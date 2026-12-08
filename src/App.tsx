@@ -1,63 +1,76 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { Color } from 'chess.js'
 import { AppShell } from './components/AppShell'
-import { GameOverDialog, NewGameConfirm } from './components/GameDialogs'
+import { BotSetup } from './components/BotSetup'
+import { GameHost } from './components/GameHost'
 import { HomeView } from './components/HomeView'
-import { PlayView } from './components/PlayView'
+import { OnlineSetup } from './components/OnlineSetup'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TooltipProvider } from './components/ui/tooltip'
-import { useChessGame } from './hooks/useChessGame'
+import type { GameConfig } from './hooks/useChessGame'
 import { useHashView } from './hooks/useHashView'
-import { resultText } from './lib/result'
-import { useSettings } from './lib/settings'
-import { playSound, type SoundKind } from './lib/sounds'
+import type { Link } from './lib/online'
+import { useSettings, type ColorPreference } from './lib/settings'
+import { playSound } from './lib/sounds'
+
+const resolveColor = (pref: ColorPreference): Color => (pref === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : pref === 'white' ? 'w' : 'b')
+
+interface Session {
+  id: number
+  config: GameConfig
+}
 
 export default function App() {
   const [settings, update] = useSettings()
   const [view, go] = useHashView()
   const [showSettings, setShowSettings] = useState(false)
-  const [confirmNew, setConfirmNew] = useState(false)
-  const [flipped, setFlipped] = useState(false)
-  const [dismissedAt, setDismissedAt] = useState<number | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
+  const [inProgress, setInProgress] = useState(false)
 
-  const play = useCallback((kind: SoundKind) => settings.soundOn && playSound(kind, settings.volume), [settings.soundOn, settings.volume])
-  const game = useChessGame(settings.level, settings.playerColor, play, view === 'play')
-  const { position, player } = game
-  const { history, outcome } = position
-  const result = outcome.over ? resultText(outcome, player) : null
-  const orientation: Color = flipped ? (player === 'w' ? 'b' : 'w') : player
+  // A game screen with no game (fresh load on #/play) falls back to the launcher.
+  const shown = view === 'play' && !session ? 'home' : view
+  useEffect(() => {
+    if (view === 'play' && !session) go('home')
+  }, [view, session, go])
 
-  const startNew = useCallback(() => {
-    setConfirmNew(false)
-    setFlipped(false)
-    setDismissedAt(null)
-    game.newGame()
-    go('play')
-  }, [game, go])
+  const begin = useCallback(
+    (config: GameConfig) => {
+      setSession((old) => {
+        if (old?.config.kind === 'online') old.config.link.close()
+        return { id: (old?.id ?? 0) + 1, config }
+      })
+      setInProgress(false)
+      if (settings.soundOn) playSound('start', settings.volume)
+      go('play')
+    },
+    [go, settings.soundOn, settings.volume],
+  )
 
-  // Replacing a game that is under way needs a confirmation; an empty or finished one does not.
-  const requestNew = useCallback(() => (game.inProgress ? setConfirmNew(true) : startNew()), [game.inProgress, startNew])
+  const startBot = () => begin({ kind: 'bot', elo: settings.elo, color: resolveColor(settings.playerColor) })
+  const startOnline = (link: Link, color: Color) => begin({ kind: 'online', link, color })
+
+  // "New game" replays the same mode; leaving an online game ends it.
+  const restart = () => {
+    const c = session?.config
+    if (c?.kind === 'bot') startBot()
+    else if (c?.kind === 'local') begin({ kind: 'local' })
+    else {
+      if (c?.kind === 'online') c.link.close()
+      setSession(null)
+      setInProgress(false)
+      go('home')
+    }
+  }
 
   return (
     <TooltipProvider delayDuration={250}>
-      <AppShell view={view} onNavigate={go} onOpenSettings={() => setShowSettings(true)}>
-        {view === 'home' ? (
-          <HomeView settings={settings} update={update} inProgress={game.inProgress} onStart={requestNew} onContinue={() => go('play')} />
-        ) : (
-          <PlayView game={game} settings={settings} update={update} orientation={orientation} onFlip={() => setFlipped((f) => !f)} onNewGame={requestNew} onOpenSettings={() => setShowSettings(true)} />
-        )}
+      <AppShell onHome={() => go('home')} onOpenSettings={() => setShowSettings(true)}>
+        {shown === 'home' && <HomeView inProgress={inProgress} onMultiplayer={() => go('online')} onLocal={() => begin({ kind: 'local' })} onBot={() => go('bot')} onResume={() => go('play')} />}
+        {shown === 'bot' && <BotSetup settings={settings} update={update} onBack={() => go('home')} onStart={startBot} />}
+        {shown === 'online' && <OnlineSetup settings={settings} update={update} onBack={() => go('home')} onStart={startOnline} />}
+        {session && <GameHost key={session.id} config={session.config} settings={settings} update={update} active={shown === 'play'} onProgress={setInProgress} onNewGame={restart} />}
       </AppShell>
-
       <SettingsDialog open={showSettings} onOpenChange={setShowSettings} settings={settings} onChange={update} />
-      <NewGameConfirm open={confirmNew} onOpenChange={setConfirmNew} onConfirm={startNew} />
-      <GameOverDialog
-        open={view === 'play' && !!result && dismissedAt !== history.length}
-        title={result?.title ?? ''}
-        sub={result?.sub ?? ''}
-        winner={result?.winner ?? null}
-        onViewBoard={() => setDismissedAt(history.length)}
-        onNewGame={startNew}
-      />
     </TooltipProvider>
   )
 }

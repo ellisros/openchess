@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Color, Move, PieceSymbol, Square } from 'chess.js'
 import type { TrackedPiece } from '../lib/game'
 import { BOARD_THEMES, type BoardThemeId, type PieceStyleId } from '../lib/settings'
@@ -154,8 +154,8 @@ export function Board({ pieces, legalMoves, interactive, playerColor, orientatio
           const labelColor = isLight ? dark : light
           return (
             <div key={sq} data-square={sq} className="relative" style={{ background: isLight ? light : dark }}>
-              {isLast && <div className="absolute inset-0 bg-brass/40" />}
-              {selected === sq && <div className="absolute inset-0 bg-brass/60" />}
+              {isLast && <div className="absolute inset-0 bg-brand/40" />}
+              {selected === sq && <div className="absolute inset-0 bg-brand/60" />}
               {checkSquare === sq && <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(235,64,52,0.95) 0%, rgba(235,64,52,0.55) 45%, transparent 75%)' }} />}
               {target && (
                 <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -166,8 +166,8 @@ export function Board({ pieces, legalMoves, interactive, playerColor, orientatio
                   )}
                 </div>
               )}
-              {col === 0 && <span className="pointer-events-none absolute left-[4%] top-[2%] text-[clamp(9px,1.6vw,12px)] font-mono font-semibold leading-none" style={{ color: labelColor }}>{sq[1]}</span>}
-              {row === 7 && <span className="pointer-events-none absolute bottom-[3%] right-[5%] text-[clamp(9px,1.6vw,12px)] font-mono font-semibold leading-none" style={{ color: labelColor }}>{sq[0]}</span>}
+              {col === 0 && <span className="pointer-events-none absolute left-[4%] top-[2%] text-[clamp(9px,1.6vw,12px)] font-semibold leading-none" style={{ color: labelColor }}>{sq[1]}</span>}
+              {row === 7 && <span className="pointer-events-none absolute bottom-[3%] right-[5%] text-[clamp(9px,1.6vw,12px)] font-semibold leading-none" style={{ color: labelColor }}>{sq[0]}</span>}
             </div>
           )
         })}

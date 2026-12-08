@@ -1,4 +1,4 @@
-import type { Level } from './levels'
+import type { Strength as Level } from './strength'
 
 interface Waiter {
   match: (line: string) => boolean
@@ -62,6 +62,8 @@ export class Engine {
   private async run(gen: number, fen: string, level: Level): Promise<string | null> {
     await this.ready
     if (gen !== this.generation) return null
+    this.send(`setoption name UCI_LimitStrength value ${level.uciElo !== null}`)
+    if (level.uciElo !== null) this.send(`setoption name UCI_Elo value ${level.uciElo}`)
     this.send(`setoption name Skill Level value ${level.skill}`)
     this.send(`position fen ${fen}`)
     const best = this.waitFor((l) => l.startsWith('bestmove'))

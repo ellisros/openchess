@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export type View = 'home' | 'play'
+export type View = 'home' | 'bot' | 'online' | 'play'
 
-const read = (): View => (location.hash === '#/play' ? 'play' : 'home')
+const VIEWS: View[] = ['bot', 'online', 'play']
+const read = (): View => VIEWS.find((v) => location.hash === `#/${v}`) ?? 'home'
 
 /** Hash routing keeps deep links working on GitHub Pages without server rewrites. */
 export function useHashView() {
@@ -13,7 +14,7 @@ export function useHashView() {
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
   const go = useCallback((v: View) => {
-    location.hash = v === 'play' ? '#/play' : '#/'
+    location.hash = v === 'home' ? '#/' : `#/${v}`
   }, [])
   return [view, go] as const
 }
