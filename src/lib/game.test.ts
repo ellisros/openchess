@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js'
 import { describe, expect, it } from 'vitest'
+import { DEMO_MOVES } from './demo'
 import { buildPosition, material, undoTarget, parseUci, type PlayedMove } from './game'
 import { sanitize, DEFAULT_SETTINGS } from './settings'
 
@@ -68,6 +69,16 @@ describe('buildPosition', () => {
   it('computes material from the board', () => {
     const p = buildPosition(game('e4', 'd5', 'exd5'))
     expect(material(p.pieces, 'w') - material(p.pieces, 'b')).toBe(1)
+  })
+})
+
+describe('home screen demo game', () => {
+  it('is fully legal and reaches the expected position', () => {
+    const p = buildPosition(DEMO_MOVES)
+    expect(p.history).toHaveLength(18)
+    expect(p.outcome).toEqual({ over: false })
+    expect(at(p, 'g1')?.type).toBe('k') // white castled
+    expect(at(p, 'g8')?.type).toBe('k') // black castled
   })
 })
 

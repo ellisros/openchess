@@ -134,7 +134,7 @@ export function Board({ pieces, legalMoves, interactive, playerColor, orientatio
   return (
     <div
       ref={boardRef}
-      className="board relative aspect-square w-full select-none overflow-hidden rounded-[3px] shadow-[0_10px_40px_-12px_rgba(0,0,0,0.8)] ring-1 ring-black/40"
+      className="board relative aspect-square w-full select-none overflow-hidden rounded-[3px] ring-1 ring-black/50 shadow-[0_24px_48px_-24px_rgb(0_0_0/0.75)]"
       style={{ touchAction: 'none', cursor: drag?.moved ? 'grabbing' : undefined }}
       data-pstyle={pieceStyle}
       onPointerDown={onPointerDown}
@@ -154,8 +154,8 @@ export function Board({ pieces, legalMoves, interactive, playerColor, orientatio
           const labelColor = isLight ? dark : light
           return (
             <div key={sq} data-square={sq} className="relative" style={{ background: isLight ? light : dark }}>
-              {isLast && <div className="absolute inset-0 bg-[#f2c94c]/45" />}
-              {selected === sq && <div className="absolute inset-0 bg-[#f2c94c]/60" />}
+              {isLast && <div className="absolute inset-0 bg-brass/40" />}
+              {selected === sq && <div className="absolute inset-0 bg-brass/60" />}
               {checkSquare === sq && <div className="absolute inset-0" style={{ background: 'radial-gradient(circle, rgba(235,64,52,0.95) 0%, rgba(235,64,52,0.55) 45%, transparent 75%)' }} />}
               {target && (
                 <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -166,8 +166,8 @@ export function Board({ pieces, legalMoves, interactive, playerColor, orientatio
                   )}
                 </div>
               )}
-              {col === 0 && <span className="pointer-events-none absolute left-[4%] top-[2%] text-[clamp(9px,1.6vw,12px)] font-semibold leading-none" style={{ color: labelColor }}>{sq[1]}</span>}
-              {row === 7 && <span className="pointer-events-none absolute bottom-[3%] right-[5%] text-[clamp(9px,1.6vw,12px)] font-semibold leading-none" style={{ color: labelColor }}>{sq[0]}</span>}
+              {col === 0 && <span className="pointer-events-none absolute left-[4%] top-[2%] text-[clamp(9px,1.6vw,12px)] font-mono font-semibold leading-none" style={{ color: labelColor }}>{sq[1]}</span>}
+              {row === 7 && <span className="pointer-events-none absolute bottom-[3%] right-[5%] text-[clamp(9px,1.6vw,12px)] font-mono font-semibold leading-none" style={{ color: labelColor }}>{sq[0]}</span>}
             </div>
           )
         })}
@@ -200,11 +200,11 @@ export function Board({ pieces, legalMoves, interactive, playerColor, orientatio
         const color = playerColor
         const atTop = row === 0
         return (
-          <div className="absolute inset-0 z-40 bg-black/50" onPointerDown={(e) => { e.stopPropagation(); setPromo(null) }}>
+          <div className="absolute inset-0 z-40 bg-black/60" onPointerDown={(e) => { e.stopPropagation(); setPromo(null) }}>
             <div
               role="dialog"
               aria-label="Choose promotion piece"
-              className={`absolute flex w-[12.5%] rounded-sm bg-[#1d1d20] shadow-2xl ring-1 ring-white/10 ${atTop ? 'flex-col' : 'flex-col-reverse'}`}
+              className={`absolute flex w-[12.5%] rounded-sm bg-popover shadow-2xl ring-1 ring-border ${atTop ? 'flex-col' : 'flex-col-reverse'}`}
               style={{ left: `${col * 12.5}%`, [atTop ? 'top' : 'bottom']: 0, height: '50%' }}
               onPointerDown={(e) => e.stopPropagation()}
             >

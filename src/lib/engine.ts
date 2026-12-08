@@ -14,7 +14,7 @@ export class Engine {
   private worker: Worker
   private waiters: Waiter[] = []
   private chain: Promise<unknown> = Promise.resolve()
-  private ready: Promise<void>
+  readonly ready: Promise<void>
   private generation = 0
   private searching = false
 

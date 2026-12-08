@@ -1,122 +1,147 @@
-import { useEffect, useRef } from 'react'
-import { BOARD_THEMES, PIECE_STYLES, type BoardThemeId, type ColorPreference, type PieceStyleId, type Settings } from '../lib/settings'
-import { playSound } from '../lib/sounds'
-import { Field, LevelPicker, Segmented, Toggle } from './ui'
+import type { ReactNode } from 'react'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Slider } from '@/components/ui/slider'
+import { Switch } from '@/components/ui/switch'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { BOARD_THEMES, PIECE_STYLES, type BoardThemeId, type PieceStyleId, type Settings } from '@/lib/settings'
+import { playSound } from '@/lib/sounds'
+import { cn } from '@/lib/utils'
+import { ColorPicker } from './ColorPicker'
+import { LevelSlider } from './LevelSlider'
 
 interface Props {
+  open: boolean
+  onOpenChange: (open: boolean) => void
   settings: Settings
   onChange: (patch: Partial<Settings>) => void
-  onClose: () => void
 }
 
-export function SettingsDialog({ settings, onChange, onClose }: Props) {
-  const panel = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null
-    panel.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      prev?.focus()
-    }
-  }, [onClose])
+const tab = 'h-full flex-none px-0.5 text-[13px] after:bottom-[-1px]'
 
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div
-        ref={panel}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Settings"
-        className="pop-in flex h-full w-full max-w-sm flex-col border-l border-line bg-panel shadow-2xl outline-none"
-      >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold">Settings</h2>
-          <button onClick={onClose} aria-label="Close settings" className="rounded p-1.5 text-muted hover:bg-white/10 hover:text-ink">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        </div>
-
-        <div className="thin-scroll flex-1 space-y-7 overflow-y-auto px-5 py-5">
-          <Field label="Difficulty">
-            <LevelPicker level={settings.level} onChange={(level) => onChange({ level })} />
-          </Field>
-
-          <Field label="Play as" hint="Applies to the next game">
-            <Segmented<ColorPreference>
-              label="Player colour"
-              value={settings.playerColor}
-              onChange={(playerColor) => onChange({ playerColor })}
-              options={[{ value: 'white', label: 'White' }, { value: 'random', label: 'Random' }, { value: 'black', label: 'Black' }]}
-            />
-          </Field>
-
-          <Field label="Board theme">
-            <div className="grid grid-cols-5 gap-2" role="radiogroup" aria-label="Board theme">
-              {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((id) => {
-                const t = BOARD_THEMES[id]
-                return (
-                  <button
-                    key={id}
-                    role="radio"
-                    aria-checked={settings.boardTheme === id}
-                    aria-label={t.label}
-                    title={t.label}
-                    onClick={() => onChange({ boardTheme: id })}
-                    className={`grid aspect-square grid-cols-2 overflow-hidden rounded ring-2 transition ${settings.boardTheme === id ? 'ring-accent' : 'ring-transparent hover:ring-white/25'}`}
-                  >
-                    <span style={{ background: t.light }} />
-                    <span style={{ background: t.dark }} />
-                    <span style={{ background: t.dark }} />
-                    <span style={{ background: t.light }} />
-                  </button>
-                )
-              })}
-            </div>
-          </Field>
-
-          <Field label="Piece appearance">
-            <Segmented<PieceStyleId>
-              label="Piece appearance"
-              value={settings.pieceStyle}
-              onChange={(pieceStyle) => onChange({ pieceStyle })}
-              options={(Object.keys(PIECE_STYLES) as PieceStyleId[]).map((value) => ({ value, label: PIECE_STYLES[value] }))}
-            />
-          </Field>
-
-          <Field label="Sound">
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Sound effects</span>
-              <Toggle label="Sound effects" checked={settings.soundOn} onChange={(soundOn) => onChange({ soundOn })} />
-            </div>
-            <div className={`flex items-center gap-3 ${settings.soundOn ? '' : 'pointer-events-none opacity-40'}`}>
-              <label htmlFor="volume" className="text-sm text-muted">Volume</label>
-              <input
-                id="volume"
-                type="range"
-                min={0}
-                max={1}
-                step={0.05}
-                value={settings.volume}
-                disabled={!settings.soundOn}
-                onChange={(e) => onChange({ volume: Number(e.target.value) })}
-                onPointerUp={() => playSound('move', settings.volume)}
-                className="h-1 flex-1 accent-accent"
-              />
-              <span className="w-9 text-right text-sm tabular-nums text-muted">{Math.round(settings.volume * 100)}%</span>
-            </div>
-          </Field>
-
-          <Field label="Animation">
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Animate piece movement</span>
-              <Toggle label="Animate piece movement" checked={settings.animations} onChange={(animations) => onChange({ animations })} />
-            </div>
-          </Field>
-        </div>
+    <div className="flex items-center justify-between gap-6 py-3.5">
+      <div>
+        <div className="text-[13px] font-medium">{label}</div>
+        {hint && <div className="mt-0.5 text-xs text-muted-foreground">{hint}</div>}
       </div>
+      {children}
     </div>
+  )
+}
+
+function Section({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between">
+        <h3 className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">{label}</h3>
+        {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function ThemeSwatches({ value, onChange }: { value: BoardThemeId; onChange: (id: BoardThemeId) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Board theme" className="grid grid-cols-5 gap-2">
+      {(Object.keys(BOARD_THEMES) as BoardThemeId[]).map((id) => {
+        const t = BOARD_THEMES[id]
+        const on = id === value
+        return (
+          <button
+            key={id}
+            role="radio"
+            aria-checked={on}
+            aria-label={t.label}
+            onClick={() => onChange(id)}
+            className={cn('flex flex-col items-center gap-1.5 rounded-md p-1.5 text-[11px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring', on ? 'bg-accent text-foreground ring-1 ring-brass/70' : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground')}
+          >
+            <span className="grid aspect-square w-full grid-cols-4 overflow-hidden rounded-[3px]">
+              {Array.from({ length: 16 }, (_, i) => (
+                <span key={i} style={{ background: (i + Math.floor(i / 4)) % 2 === 0 ? t.light : t.dark }} />
+              ))}
+            </span>
+            {t.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export function SettingsDialog({ open, onOpenChange, settings, onChange }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="gap-0 p-0 sm:max-w-md">
+        <DialogHeader className="px-5 pt-5 pb-4">
+          <DialogTitle className="font-display text-xl font-medium">Settings</DialogTitle>
+          <DialogDescription className="sr-only">Difficulty, board, piece and sound settings. Changes save automatically.</DialogDescription>
+        </DialogHeader>
+        <Tabs defaultValue="game" className="gap-0">
+          <TabsList variant="line" className="h-10 w-full justify-start gap-5 border-y px-5">
+            <TabsTrigger value="game" className={tab}>Game</TabsTrigger>
+            <TabsTrigger value="board" className={tab}>Board</TabsTrigger>
+            <TabsTrigger value="sound" className={tab}>Sound</TabsTrigger>
+          </TabsList>
+
+          <div className="min-h-[340px] px-5 py-5">
+            <TabsContent value="game" className="space-y-7">
+              <Section label="Difficulty">
+                <LevelSlider level={settings.level} onChange={(level) => onChange({ level })} />
+              </Section>
+              <Section label="Play as" hint="Applies to the next game">
+                <ColorPicker value={settings.playerColor} onChange={(playerColor) => onChange({ playerColor })} />
+              </Section>
+            </TabsContent>
+
+            <TabsContent value="board" className="space-y-7">
+              <Section label="Board theme">
+                <ThemeSwatches value={settings.boardTheme} onChange={(boardTheme) => onChange({ boardTheme })} />
+              </Section>
+              <Section label="Piece appearance">
+                <ToggleGroup type="single" variant="outline" value={settings.pieceStyle} onValueChange={(v) => v && onChange({ pieceStyle: v as PieceStyleId })} aria-label="Piece appearance" className="grid w-full grid-cols-3">
+                  {(Object.keys(PIECE_STYLES) as PieceStyleId[]).map((id) => (
+                    <ToggleGroupItem key={id} value={id} className="h-9 text-[13px] data-[state=on]:bg-accent data-[state=on]:ring-1 data-[state=on]:ring-brass/70">
+                      {PIECE_STYLES[id]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </Section>
+              <div className="divide-y rounded-md border px-4">
+                <Row label="Animate pieces" hint="Smooth sliding when pieces move">
+                  <Switch aria-label="Animate pieces" checked={settings.animations} onCheckedChange={(animations) => onChange({ animations })} />
+                </Row>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="sound" className="space-y-1">
+              <div className="divide-y rounded-md border px-4">
+                <Row label="Sound effects" hint="Moves, captures, checks and results">
+                  <Switch aria-label="Sound effects" checked={settings.soundOn} onCheckedChange={(soundOn) => onChange({ soundOn })} />
+                </Row>
+                <div className={cn('py-3.5 transition-opacity', !settings.soundOn && 'pointer-events-none opacity-40')}>
+                  <div className="mb-3 flex items-baseline justify-between">
+                    <span className="text-[13px] font-medium">Volume</span>
+                    <span className="font-mono text-xs text-muted-foreground">{Math.round(settings.volume * 100)}%</span>
+                  </div>
+                  <Slider
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={[settings.volume]}
+                    disabled={!settings.soundOn}
+                    aria-label="Volume"
+                    onValueChange={([volume]) => onChange({ volume })}
+                    onValueCommit={([volume]) => playSound('move', volume)}
+                  />
+                </div>
+              </div>
+            </TabsContent>
+          </div>
+        </Tabs>
+      </DialogContent>
+    </Dialog>
   )
 }

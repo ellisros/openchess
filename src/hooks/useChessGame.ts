@@ -24,17 +24,19 @@ function devPreload(): PlayedMove[] {
   }
 }
 
-export function useChessGame(level: number, colorPref: ColorPreference, play: (kind: SoundKind) => void) {
+/** `enabled` pauses the engine (e.g. while the player is on the home screen). */
+export function useChessGame(level: number, colorPref: ColorPreference, play: (kind: SoundKind) => void, enabled = true) {
   const [moves, setMoves] = useState<PlayedMove[]>(devPreload)
   const [player, setPlayer] = useState<Color>(() => resolveColor(colorPref))
   const [engineError, setEngineError] = useState<string | null>(null)
+  const [engineReady, setEngineReady] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const position = useMemo(() => buildPosition(moves), [moves])
   const playRef = useRef(play)
   playRef.current = play
 
   const ai: Color = player === 'w' ? 'b' : 'w'
-  const aiToMove = !position.outcome.over && position.chess.turn() === ai
+  const aiToMove = enabled && !position.outcome.over && position.chess.turn() === ai
   const playerToMove = !position.outcome.over && position.chess.turn() === player
 
   // One effect owns the whole AI turn. Any change that makes it stale (undo, new game,
@@ -71,6 +73,19 @@ export function useChessGame(level: number, colorPref: ColorPreference, play: (k
       engine.cancel()
     }
   }, [aiToMove, engineError, position, level, attempt])
+
+  // Start loading Stockfish at once and report when it is ready.
+  useEffect(() => {
+    let off = false
+    setEngineReady(false)
+    getEngine().ready.then(
+      () => !off && setEngineReady(true),
+      () => {}, // failures surface through the search error path
+    )
+    return () => {
+      off = true
+    }
+  }, [attempt])
 
   // Sound for each move that is added (not for undo).
   const lastCount = useRef(0)
@@ -120,6 +135,8 @@ export function useChessGame(level: number, colorPref: ColorPreference, play: (k
     player,
     ai,
     thinking: aiToMove && !engineError,
+    engineReady,
+    inProgress: position.history.length > 0 && !position.outcome.over,
     playerToMove,
     canUndo: undoTarget(moves.length, player) !== null,
     engineError,
