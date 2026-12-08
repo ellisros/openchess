@@ -1,5 +1,5 @@
 import { Play } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { TextureButton } from '@/components/ui/texture-button'
 import type { Settings } from '@/lib/settings'
 import { ColorPicker } from './ColorPicker'
 import { EloSlider } from './EloSlider'
@@ -24,9 +24,9 @@ export function BotSetup({ settings, update, onBack, onStart }: Props) {
           <h2 className="text-sm font-medium text-muted-foreground">Play as</h2>
           <ColorPicker value={settings.playerColor} onChange={(playerColor) => update({ playerColor })} />
         </section>
-        <Button size="lg" className="h-11 w-full text-[15px]" onClick={onStart}>
-          <Play className="fill-current" /> Start game
-        </Button>
+        <TextureButton variant="accent" size="lg" className="h-11" onClick={onStart}>
+          <Play className="size-4 fill-current" /> Start game
+        </TextureButton>
       </div>
     </SetupFrame>
   )

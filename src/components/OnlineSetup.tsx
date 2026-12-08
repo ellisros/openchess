@@ -4,7 +4,9 @@ import { Check, Copy, LoaderCircle } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { DirectionAwareTabs } from '@/components/ui/direction-aware-tabs'
+import { TextureButton } from '@/components/ui/texture-button'
+import { TextureCard } from '@/components/ui/texture-card'
 import { isCode, Link } from '@/lib/online'
 import type { Settings } from '@/lib/settings'
 import { ColorPicker } from './ColorPicker'
@@ -22,7 +24,6 @@ type Phase = 'idle' | 'working' | 'waiting' | 'joining'
 
 export function OnlineSetup({ settings, update, onBack, onStart }: Props) {
   const [phase, setPhase] = useState<Phase>('idle')
-  const [tab, setTab] = useState('create')
   const [code, setCode] = useState('')
   const [joinCode, setJoinCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -92,9 +93,10 @@ export function OnlineSetup({ settings, update, onBack, onStart }: Props) {
   return (
     <SetupFrame title="Play multiplayer" subtitle="Play a friend online. Moves go directly between your browsers." onBack={onBack}>
       {phase === 'waiting' ? (
-        <div className="space-y-5 rounded-lg border bg-card p-5 text-center animate-in fade-in-0 duration-200">
+        <TextureCard className="animate-in fade-in-0 duration-200">
+        <div className="space-y-5 p-5 text-center">
           <p className="text-sm text-muted-foreground">Share this code with your opponent</p>
-          <p className="text-4xl font-semibold tracking-widest tabular-nums" aria-label={`Lobby code ${code.split('').join(' ')}`}>
+          <p className="text-4xl font-semibold tracking-widest text-foreground tabular-nums" aria-label={`Lobby code ${code.split('').join(' ')}`}>
             {code.slice(0, 3)} {code.slice(3)}
           </p>
           <Button variant="outline" size="sm" onClick={copy}>
@@ -107,8 +109,10 @@ export function OnlineSetup({ settings, update, onBack, onStart }: Props) {
             Cancel lobby
           </Button>
         </div>
+        </TextureCard>
       ) : phase === 'joining' ? (
-        <div className="space-y-4 rounded-lg border bg-card p-5 text-center animate-in fade-in-0 duration-200">
+        <TextureCard className="animate-in fade-in-0 duration-200">
+        <div className="space-y-4 p-5 text-center">
           <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
             <LoaderCircle className="size-4 animate-spin" /> Connecting to lobby {joinCode}…
           </p>
@@ -116,6 +120,7 @@ export function OnlineSetup({ settings, update, onBack, onStart }: Props) {
             Cancel
           </Button>
         </div>
+        </TextureCard>
       ) : (
         <>
           {error && (
@@ -123,50 +128,55 @@ export function OnlineSetup({ settings, update, onBack, onStart }: Props) {
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
-          <Tabs
-            value={tab}
-            onValueChange={(t) => {
-              setTab(t)
-              setError(null)
-            }}
-          >
-            <TabsList className="grid h-10 w-full grid-cols-2">
-              <TabsTrigger value="create">Create lobby</TabsTrigger>
-              <TabsTrigger value="join">Join lobby</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="create" className="mt-5 space-y-5">
-              <section className="space-y-3">
-                <h2 className="text-sm font-medium text-muted-foreground">You play</h2>
-                <ColorPicker label="You play" value={settings.playerColor} onChange={(playerColor) => update({ playerColor })} />
-              </section>
-              <Button size="lg" className="h-11 w-full text-[15px]" disabled={busy} onClick={() => open(() => Link.host(settings.playerColor), 'waiting')}>
-                {phase === 'working' && <LoaderCircle className="animate-spin" />} Create lobby
-              </Button>
-            </TabsContent>
-
-            <TabsContent value="join" className="mt-5 space-y-5">
-              <section className="space-y-3">
-                <label htmlFor="room-code" className="text-sm font-medium text-muted-foreground">
-                  Six-digit room code
-                </label>
-                <Input
-                  id="room-code"
-                  value={joinCode}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={6}
-                  placeholder="000000"
-                  className="h-12 text-center text-2xl font-semibold tracking-widest tabular-nums"
-                  onChange={(e) => setJoinCode(e.target.value.replace(/\D/g, ''))}
-                  onKeyDown={(e) => e.key === 'Enter' && isCode(joinCode) && open(() => Link.join(joinCode), 'joining')}
-                />
-              </section>
-              <Button size="lg" className="h-11 w-full text-[15px]" disabled={busy || !isCode(joinCode)} onClick={() => open(() => Link.join(joinCode), 'joining')}>
-                {phase === 'working' && <LoaderCircle className="animate-spin" />} Join lobby
-              </Button>
-            </TabsContent>
-          </Tabs>
+          <DirectionAwareTabs
+            rounded="rounded-lg"
+            roundedInner="rounded-md"
+            onChange={() => setError(null)}
+            tabs={[
+              {
+                id: 0,
+                label: 'Create lobby',
+                content: (
+                  <div className="mt-5 space-y-5">
+                    <section className="space-y-3">
+                      <h2 className="text-sm font-medium text-muted-foreground">You play</h2>
+                      <ColorPicker label="You play" value={settings.playerColor} onChange={(playerColor) => update({ playerColor })} />
+                    </section>
+                    <TextureButton variant="accent" size="lg" className="h-11" disabled={busy} onClick={() => open(() => Link.host(settings.playerColor), 'waiting')}>
+                      {phase === 'working' && <LoaderCircle className="size-4 animate-spin" />} Create lobby
+                    </TextureButton>
+                  </div>
+                ),
+              },
+              {
+                id: 1,
+                label: 'Join lobby',
+                content: (
+                  <div className="mt-5 space-y-5">
+                    <section className="space-y-3">
+                      <label htmlFor="room-code" className="text-sm font-medium text-muted-foreground">
+                        Six-digit room code
+                      </label>
+                      <Input
+                        id="room-code"
+                        value={joinCode}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        maxLength={6}
+                        placeholder="000000"
+                        className="h-12 text-center text-2xl font-semibold tracking-widest tabular-nums"
+                        onChange={(e) => setJoinCode(e.target.value.replace(/\D/g, ''))}
+                        onKeyDown={(e) => e.key === 'Enter' && isCode(joinCode) && open(() => Link.join(joinCode), 'joining')}
+                      />
+                    </section>
+                    <TextureButton variant="accent" size="lg" className="h-11" disabled={busy || !isCode(joinCode)} onClick={() => open(() => Link.join(joinCode), 'joining')}>
+                      {phase === 'working' && <LoaderCircle className="size-4 animate-spin" />} Join lobby
+                    </TextureButton>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </>
       )}
     </SetupFrame>

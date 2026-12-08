@@ -94,6 +94,19 @@
   }
 }
 
+/* Lets a cult-ui TextureCard (four nested wrappers) stretch to its parent and scroll inside. */
+@layer components {
+  .fill-card > div,
+  .fill-card > div > div,
+  .fill-card > div > div > div,
+  .fill-card > div > div > div > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+}
+
 .piece-img {
   display: block;
   user-select: none;

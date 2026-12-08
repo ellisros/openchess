@@ -1,3 +1,4 @@
+import { RollingNumber } from '@/components/ui/rolling-number'
 import { Slider } from '@/components/ui/slider'
 import { ELO_MAX, ELO_MIN, ratingLabel } from '@/lib/strength'
 
@@ -6,8 +7,8 @@ export function EloSlider({ elo, onChange }: { elo: number; onChange: (elo: numb
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <span className="text-5xl leading-none font-semibold tracking-tight tabular-nums" aria-live="polite">
-          {elo}
+        <span className="text-5xl leading-none font-semibold tracking-tight tabular-nums">
+          <RollingNumber value={elo} stiffness={300} damping={30} format={(n) => String(n)} />
         </span>
         <span className="text-sm font-medium text-brand">{ratingLabel(elo)}</span>
       </div>

@@ -5,6 +5,8 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { AnimatedShinyText } from '@/components/ui/animated-shiny-text'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { TextureButton } from '@/components/ui/texture-button'
+import { TextureCard } from '@/components/ui/texture-card'
 import { material } from '@/lib/game'
 import { resultText } from '@/lib/result'
 import type { Settings } from '@/lib/settings'
@@ -108,8 +110,8 @@ export function GameScreen({ game, settings, update, orientation, onFlip, onNewG
         {strip(orientation)}
       </section>
 
-      <aside className="flex min-h-0 flex-col overflow-hidden rounded-lg border bg-card lg:h-0 lg:min-h-full">
-        <div className="space-y-3 border-b p-4">
+      <TextureCard className="fill-card flex min-h-0 flex-col lg:h-0 lg:min-h-full">
+        <div className="space-y-3 border-b p-4 text-foreground">
           <div>
             <h2 className="text-sm font-semibold">{info.title}</h2>
             <p className="text-xs text-muted-foreground">{info.sub}</p>
@@ -139,11 +141,11 @@ export function GameScreen({ game, settings, update, orientation, onFlip, onNewG
           )}
         </div>
 
-        <div className="h-28 min-h-0 flex-1 sm:h-44 max-lg:flex-none">
+        <div className="h-28 min-h-0 flex-1 text-foreground sm:h-44 max-lg:flex-none">
           <MoveList history={history} />
         </div>
 
-        <div className="flex items-center gap-1.5 border-t p-3">
+        <div className="flex items-center gap-1.5 border-t p-3 text-foreground">
           {config.kind !== 'online' && (
             <IconButton label="Undo move" variant="ghost" size="icon" disabled={!game.canUndo} onClick={game.undo}>
               <Undo2 />
@@ -155,11 +157,13 @@ export function GameScreen({ game, settings, update, orientation, onFlip, onNewG
           <IconButton label={settings.soundOn ? 'Mute sound' : 'Unmute sound'} variant="ghost" size="icon" onClick={() => update({ soundOn: !settings.soundOn })}>
             {settings.soundOn ? <Volume2 /> : <VolumeOff />}
           </IconButton>
-          <Button variant="secondary" className="ml-auto" onClick={onNewGame}>
-            {config.kind === 'online' ? <DoorOpen /> : <Plus />} {config.kind === 'online' ? 'Leave game' : 'New game'}
-          </Button>
+          <TextureButton variant="secondary" className="ml-auto w-auto" onClick={onNewGame}>
+            <span className="flex items-center gap-2 text-foreground">
+              {config.kind === 'online' ? <DoorOpen className="size-4" /> : <Plus className="size-4" />} {config.kind === 'online' ? 'Leave game' : 'New game'}
+            </span>
+          </TextureButton>
         </div>
-      </aside>
+      </TextureCard>
     </div>
   )
 }
